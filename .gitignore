@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+# Exportaciones, claves y respaldos de Grafos OSINT
+*.grafos.json
+*.grafos.enc.json
+*-mapa-claves.json
+*.grafos-workspace.json
+
+# Editores y temporales
+.vscode/
+.idea/
+tmp/
+.~lock.*

@@ -1,0 +1,98 @@
+name: Grafos OSINT CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate JavaScript syntax (node --check)
+        run: |
+          shopt -s nullglob
+          files=(js/*.js)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "No JS files found in js/"
+            exit 1
+          fi
+          for file in "${files[@]}"; do
+            echo "Checking $file"
+            node --check "$file"
+          done
+
+      - name: Validate Python syntax (py_compile)
+        run: python3 -m py_compile launch.py
+
+      - name: Verify index.html assets and launch.py HTTP smoke test
+        run: |
+          python3 - <<'PY'
+          import functools
+          import json
+          import pathlib
+          import re
+          import threading
+          import urllib.request
+          import launch
+
+          root = pathlib.Path(".")
+          html = (root / "index.html").read_text(encoding="utf-8")
+
+          script_refs = re.findall(r'<script\b[^>]*\bsrc="([^"]+)"', html)
+          css_refs = re.findall(r'<link\b[^>]*\brel="stylesheet"[^>]*\bhref="([^"]+)"', html)
+
+          assert script_refs, "No <script src=...> tags found in index.html"
+          assert css_refs, "No stylesheet <link> tags found in index.html"
+
+          for ref in script_refs + css_refs:
+              target = root / ref
+              assert target.is_file(), f"Missing asset referenced by index.html: {ref}"
+
+          js_files = sorted(p.as_posix() for p in (root / "js").glob("*.js"))
+          referenced_js = sorted(ref for ref in script_refs if ref.startswith("js/"))
+          assert len(referenced_js) == len(set(referenced_js)), "Duplicate JS script tags in index.html"
+          assert js_files == referenced_js, (
+              f"Mismatch between js/*.js and index.html script tags.\n"
+              f"On disk: {js_files}\n"
+              f"In HTML: {referenced_js}"
+          )
+
+          handler = functools.partial(launch.GrafosHandler, directory=str(root))
+          with launch.ReusableThreadingTCPServer(("127.0.0.1", 0), handler) as httpd:
+              port = httpd.server_address[1]
+              t = threading.Thread(target=httpd.serve_forever, daemon=True)
+              t.start()
+              try:
+                  with urllib.request.urlopen(f"http://127.0.0.1:{port}/index.html", timeout=5) as resp:
+                      assert resp.status == 200
+                      assert resp.headers.get("X-Content-Type-Options") == "nosniff"
+                      assert resp.headers.get("Referrer-Policy") == "no-referrer"
+                      assert resp.headers.get("X-Frame-Options") == "SAMEORIGIN"
+                      body = resp.read().decode("utf-8")
+                      assert "<title>Grafos OSINT" in body
+
+                  with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/health", timeout=5) as resp:
+                      assert resp.status == 200
+                      assert resp.headers.get("X-Content-Type-Options") == "nosniff"
+                      health = json.loads(resp.read().decode("utf-8"))
+                      assert health.get("ok") is True
+                      assert health.get("antiSsrf") is True
+              finally:
+                  httpd.shutdown()
+
+          print(f"Verified {len(referenced_js)} JS modules, {len(css_refs)} stylesheet(s), and launch.py HTTP security headers.")
+          PY

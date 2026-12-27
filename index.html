@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https://api.etherscan.io https://api.bscscan.com https://api.routescan.io https://eth.blockscout.com https://polygon.blockscout.com https://base.blockscout.com https://arbitrum.blockscout.com https://optimism.blockscout.com https://bsc-dataseed.binance.org https://bsc-rpc.publicnode.com https://ethereum-rpc.publicnode.com https://1rpc.io https://bsc-mainnet.nodereal.io https://eth-mainnet.nodereal.io https://deep-index.moralis.io https://bnb-mainnet.g.alchemy.com https://eth-mainnet.g.alchemy.com https://polygon-mainnet.g.alchemy.com https://arb-mainnet.g.alchemy.com https://base-mainnet.g.alchemy.com https://opt-mainnet.g.alchemy.com https://coins.llama.fi https://api.openchain.xyz https://mempool.space https://blockstream.info https://cloudflare-dns.com https://dns.google https://rdap.org https://crt.sh https://stat.ripe.net https://ipwho.is https://internetdb.shodan.io https://api.shodan.io https://ipinfo.io https://onionoo.torproject.org https://web.archive.org https://urlscan.io https://www.virustotal.com https://api.abuseipdb.com https://cve.circl.lu https://threatfox-api.abuse.ch https://mb-api.abuse.ch https://urlhaus-api.abuse.ch https://feodotracker.abuse.ch https://keys.openpgp.org https://haveibeenpwned.com https://api.github.com https://public.api.bsky.app https://www.reddit.com https://www.gravatar.com https://nominatim.openstreetmap.org https://opensky-network.org; font-src 'self' data:;">
+  <title>Grafos OSINT — Dashboard e Investigación Visual</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230d0f14' stroke='%2322d3ee' stroke-width='2'/%3E%3Cline x1='16' y1='7' x2='7' y2='23' stroke='%23facc15' stroke-width='2.4'/%3E%3Cline x1='16' y1='7' x2='25' y2='23' stroke='%23facc15' stroke-width='2.4'/%3E%3Cline x1='7' y1='23' x2='25' y2='23' stroke='%2322d3ee' stroke-width='2.4'/%3E%3Ccircle cx='16' cy='7' r='3.5' fill='%2322d3ee'/%3E%3Ccircle cx='7' cy='23' r='3.5' fill='%23facc15'/%3E%3Ccircle cx='25' cy='23' r='3.5' fill='%2322d3ee'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Left Navigation Sidebar (ARTEX-style Apartados Shell) -->
+    <aside id="nav-sidebar" class="nav-sidebar" aria-label="Navegación principal">
+      <div class="nav-sidebar-header">
+        <a href="#projects" id="nav-brand-home" class="nav-brand-row" title="Ir al Centro de Proyectos">
+          <div class="brand-logo">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4">
+              <circle cx="12" cy="5" r="2.5"></circle>
+              <circle cx="5" cy="18" r="2.5"></circle>
+              <circle cx="19" cy="18" r="2.5"></circle>
+              <line x1="10.7" y1="7.2" x2="6.3" y2="15.8"></line>
+              <line x1="13.3" y1="7.2" x2="17.7" y2="15.8"></line>
+              <line x1="7.5" y1="18" x2="16.5" y2="18"></line>
+            </svg>
+          </div>
+          <div class="nav-brand-meta">
+            <span class="nav-brand-name">GRAFOS</span>
+            <span class="nav-brand-sub">OSINT WORKBENCH</span>
+          </div>
+        </a>
+
+        <!-- Case Switcher (modeled after CompanySwitcher) -->
+        <div id="case-switcher-wrap" class="case-switcher-wrap">
+          <button id="case-switcher-btn" type="button" class="case-switcher-btn" title="Cambiar de caso o volver a Proyectos">
+            <span id="case-switcher-avatar" class="case-switcher-avatar">P</span>
+            <span class="case-switcher-text">
+              <span id="case-switcher-name" class="case-switcher-name">Sin proyecto abierto</span>
+              <span id="case-switcher-sub" class="case-switcher-sub">Elige o crea un caso</span>
+            </span>
+            <svg class="case-switcher-caret" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>
+          </button>
+          <div id="case-switcher-popover" class="case-switcher-popover hidden">
+            <div class="case-switcher-search-wrap">
+              <input id="case-switcher-search" type="text" class="field-input" placeholder="Buscar proyecto..." autocomplete="off">
+            </div>
+            <div id="case-switcher-list" class="case-switcher-list"></div>
+            <div class="case-switcher-actions">
+              <button id="cs-new-case" type="button" class="tb-btn btn-sm tb-btn-primary">+ Nuevo</button>
+              <button id="cs-dup-case" type="button" class="tb-btn btn-sm">Duplicar</button>
+              <button id="cs-manage-cases" type="button" class="tb-btn btn-sm">Todos</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Collapsible Navigation Groups -->
+      <nav id="nav-menu" class="nav-scroll">
+        <!-- Group 1: Vista General -->
+        <div class="nav-group" data-group="general">
+          <button type="button" class="nav-group-trigger">
+            <span>Workspace</span>
+            <svg class="nav-group-chevron" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="nav-group-items">
+            <button type="button" class="nav-item active" data-nav-view="projects" title="Centro de Proyectos, Carpetas y Papelera">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+              <span class="nav-item-label">Proyectos</span>
+              <span id="nav-badge-projects" class="nav-item-badge">0</span>
+            </button>
+            <button type="button" class="nav-item" data-nav-view="dashboard" title="Dashboard — Resumen del Caso Activo">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+              <span class="nav-item-label">Dashboard Caso</span>
+            </button>
+            <button type="button" class="nav-item" data-nav-view="canvas" title="Lienzo de Grafo (Full-Bleed)">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><line x1="10.7" y1="7.2" x2="6.3" y2="15.8"/><line x1="13.3" y1="7.2" x2="17.7" y2="15.8"/></svg>
+              <span class="nav-item-label">Lienzo de Grafo</span>
+              <span id="nav-badge-nodes" class="nav-item-badge">0</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Group 2: Investigación -->
+        <div class="nav-group" data-group="investigation">
+          <button type="button" class="nav-group-trigger">
+            <span>Investigación</span>
+            <svg class="nav-group-chevron" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="nav-group-items">
+            <button type="button" class="nav-item" data-nav-view="entities" title="Entidades y Conexiones">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="4"/><rect x="3" y="10" width="18" height="4"/><rect x="3" y="16" width="18" height="4"/></svg>
+              <span class="nav-item-label">Entidades y Red</span>
+            </button>
+            <button type="button" class="nav-item" data-nav-view="ach" title="Matriz de Hipótesis en Competencia (ACH)">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+              <span class="nav-item-label">Hipótesis (ACH)</span>
+            </button>
+            <button type="button" class="nav-item" data-nav-view="timeline" title="Cronología y Time-Lapse">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+              <span class="nav-item-label">Cronología</span>
+              <span id="nav-badge-events" class="nav-item-badge">0</span>
+            </button>
+            <button type="button" class="nav-item" data-nav-view="diff" title="Comparador Visual de Snapshots (Graph Diff)">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="8" height="18"/><rect x="13" y="3" width="8" height="18"/></svg>
+              <span class="nav-item-label">Comparador (Diff)</span>
+            </button>
+            <button type="button" class="nav-item" data-nav-view="cases" title="Casos, Snapshots y Plantillas">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+              <span class="nav-item-label">Casos y Plantillas</span>
+              <span id="nav-badge-cases" class="nav-item-badge">1</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Group 3: Evidencias -->
+        <div class="nav-group" data-group="evidence">
+          <button type="button" class="nav-group-trigger">
+            <span>Evidencias</span>
+            <svg class="nav-group-chevron" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="nav-group-items">
+            <button type="button" class="nav-item" data-nav-view="screenshots" title="Capturas de Pantalla y EXIF">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              <span class="nav-item-label">Capturas y EXIF</span>
+              <span id="nav-badge-shots" class="nav-item-badge">0</span>
+            </button>
+            <button type="button" class="nav-item" data-nav-view="files" title="Archivos Anexados y SHA-256">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              <span class="nav-item-label">Archivos Anexados</span>
+              <span id="nav-badge-files" class="nav-item-badge">0</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Group 4: Kit OSINT -->
+        <div class="nav-group" data-group="osint">
+          <button type="button" class="nav-group-trigger">
+            <span>Kit OSINT</span>
+            <svg class="nav-group-chevron" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="nav-group-items">
+            <button type="button" class="nav-item" data-nav-view="intel" title="Inteligencia de Red, Perfil UTC y Playbooks">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a4 4 0 0 0-4 4v2H6a2 2 0 0 0-2 2v8a4 4 0 0 0 4 4h8a4 4 0 0 0 4-4v-8a2 2 0 0 0-2-2h-2V6a4 4 0 0 0-4-4z"/></svg>
+              <span class="nav-item-label">Inteligencia y Reglas</span>
+            </button>
+            <button type="button" class="nav-item" data-nav-view="crypto" title="Rastreador Cripto (EVM / BTC)">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 20 7 20 17 12 22 4 17 4 7"/><line x1="12" y1="22" x2="12" y2="12"/><line x1="20" y1="7" x2="12" y2="12"/><line x1="4" y1="7" x2="12" y2="12"/></svg>
+              <span class="nav-item-label">Trazador Cripto</span>
+            </button>
+            <button type="button" class="nav-item" data-nav-view="importers" title="Extractor IoCs (Defang/Refang), CSV y STIX 2.1">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <span class="nav-item-label">IoCs, CSV y STIX</span>
+            </button>
+            <button type="button" class="nav-item" data-nav-view="calc" title="Calculadora Matemática OSINT">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="1"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="10" y2="11"/><line x1="14" y1="11" x2="16" y2="11"/><line x1="8" y1="16" x2="10" y2="16"/><line x1="14" y1="16" x2="16" y2="16"/></svg>
+              <span class="nav-item-label">Calculadora OSINT</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Group 5: Salida y OPSEC -->
+        <div class="nav-group" data-group="output">
+          <button type="button" class="nav-group-trigger">
+            <span>Salida y OPSEC</span>
+            <svg class="nav-group-chevron" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="nav-group-items">
+            <button type="button" class="nav-item" data-nav-view="storyboards" title="Storyboards y Modo Briefing">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              <span class="nav-item-label">Storyboards</span>
+            </button>
+            <button type="button" class="nav-item" data-nav-view="export" title="Exportar Informes, Pseudonimización y Cifrado">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span class="nav-item-label">Exportar e Informes</span>
+            </button>
+            <button type="button" class="nav-item" data-nav-view="settings" title="Modo Online, OPSEC, APIs y Censura">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <span class="nav-item-label">Red, APIs y Censura</span>
+            </button>
+          </div>
+        </div>
+      </nav>
+
+      <div class="nav-sidebar-footer">
+        <div class="nav-footer-status">
+          <span class="nav-status-dot"></span>
+          <span id="autosave-status" class="autosave-ok">Guardado local listo</span>
+        </div>
+        <div class="nav-footer-btns">
+          <button id="btn-help" type="button" class="tb-btn btn-sm" title="Atajos y Guía rápida (?)">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <span class="nav-footer-lbl">Guía</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Inset Area -->
+    <div id="main-inset" class="main-inset">
+      <!-- Global Compact Topbar (ARTEX MainContent Header) -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="btn-toggle-nav-sidebar" type="button" class="tb-btn icon-only" title="Contraer/Expandir menú lateral">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="1"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+          </button>
+          <div class="tb-sep"></div>
+          <span id="current-view-badge" class="view-breadcrumb">INICIO / PROYECTOS</span>
+          <input id="project-title-input" type="text" class="project-title-input" value="Sin proyecto abierto" aria-label="Nombre del proyecto" spellcheck="false" disabled>
+        </div>
+
+        <div class="topbar-right">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="global-search-input" type="text" placeholder="Filtrar grafo..." autocomplete="off" spellcheck="false">
+            <button id="btn-clear-search" type="button" class="clear-search hidden" title="Limpiar búsqueda">&times;</button>
+          </div>
+
+          <button id="btn-open-cmd" type="button" class="tb-btn cmd-trigger-btn" title="Ir a apartado o entidad (Ctrl+K)">
+            <span>Ir a...</span>
+            <kbd>Ctrl+K</kbd>
+          </button>
+
+          <button id="btn-network-mode" type="button" class="offline-badge network-badge-btn" title="Modo Offline/Online y APIs">OFFLINE</button>
+
+          <button id="btn-toggle-redact" type="button" class="tb-btn" title="Modo Censura / Redactar datos TLP:RED y sensibles">
+            <span>Censura</span>
+          </button>
+
+          <div class="dropdown-wrap">
+            <button id="btn-export-menu" type="button" class="tb-btn tb-btn-primary" title="Guardar y Exportar">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>Exportar ▾</span>
+            </button>
+            <div id="export-dropdown" class="dropdown-menu hidden">
+              <button data-export="html" title="Un solo archivo HTML offline con grafo navegable, links funcionales y descarga de archivos">Informe Interactivo (.html) ★</button>
+              <button data-export="md">Informe Markdown (.md)</button>
+              <button data-export="pdf">Informe Imprimible / PDF</button>
+              <button data-export="json">Proyecto Editable (.grafos.json)</button>
+              <hr>
+              <button data-export="stix" title="Paquete estándar CTI STIX 2.1 (.stix.json)">Bundle STIX 2.1 (.stix.json)</button>
+              <button data-export="graphml" title="Formato XML compatible con Gephi, yEd y Maltego">Grafo GraphML (.graphml)</button>
+              <button data-export="edges-csv" title="Tabla CSV de relaciones entre entidades">Relaciones CSV (.csv)</button>
+              <hr>
+              <button data-export="svg">Vectorial SVG (con Links)</button>
+              <button data-export="png">Imagen PNG (Alta Res.)</button>
+              <button data-export="geojson">Ubicaciones GeoJSON (.geojson)</button>
+              <button data-export="kml">Ubicaciones Google Earth (.kml)</button>
+              <hr>
+              <button data-export="merge-json">Importar y Fusionar JSON...</button>
+            </div>
+          </div>
+          <input id="file-merge-json" type="file" accept=".json,.grafos.json" hidden>
+          <input id="file-open-json" type="file" accept=".json,.grafos.json" hidden>
+          <input id="file-import-project-hub" type="file" accept=".json,.grafos.json" hidden>
+          <input id="file-import-enc-hub" type="file" accept=".json,.enc.json" hidden>
+          <input id="file-import-workspace-hub" type="file" accept=".json,.grafos-workspace.json" hidden>
+        </div>
+      </header>
+
+      <!-- Views Container -->
+      <div id="views-container" class="views-container">
+        <!-- 0. Main Projects Hub (Home) -->
+        <section id="view-projects" class="dash-view" data-view="projects"></section>
+
+        <!-- 1. Dashboard Overview (Active Case) -->
+        <section id="view-dashboard" class="dash-view hidden" data-view="dashboard"></section>
+
+        <!-- 2. Graph Canvas Workspace (Full-Bleed) -->
+        <section id="view-canvas" class="dash-view dash-view-fullbleed hidden" data-view="canvas">
+          <!-- Canvas-exclusive Sub-Toolbar -->
+          <div class="canvas-subbar">
+            <div class="tool-group">
+              <button id="btn-new-graph" class="tb-btn icon-only" title="Nuevo grafo en blanco">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+              </button>
+              <button id="btn-load-demo" class="tb-btn icon-only" title="Cargar caso de ejemplo OSINT">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+              </button>
+              <button id="btn-open-json" class="tb-btn icon-only" title="Abrir archivo .grafos.json">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 15v4c0 1.1.9 2 2 2h14a2 2 0 0 0 2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+              </button>
+              <button id="btn-cases-modal" class="tb-btn" title="Gestor rápido de Casos y Snapshots">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                <span>Casos</span>
+              </button>
+            </div>
+
+            <div class="tb-sep"></div>
+
+            <div class="tool-group">
+              <button id="btn-undo" class="tb-btn icon-only" title="Deshacer (Ctrl+Z)" disabled>
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+              </button>
+              <button id="btn-redo" class="tb-btn icon-only" title="Rehacer (Ctrl+Y)" disabled>
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"/></svg>
+              </button>
+            </div>
+
+            <div class="tb-sep"></div>
+
+            <div class="tool-group" role="group" aria-label="Herramientas de lienzo">
+              <button id="tool-select" class="tb-btn active" data-tool="select" title="Seleccionar y Mover (V)">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/></svg>
+                <span>Mover</span>
+              </button>
+              <button id="tool-connect" class="tb-btn" data-tool="connect" title="Conectar Entidades (L)">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="19" r="3"/><circle cx="19" cy="5" r="3"/><line x1="7.2" y1="16.8" x2="16.8" y2="7.2"/><polyline points="12 7 17 7 17 12"/></svg>
+                <span>Conectar</span>
+              </button>
+              <button id="tool-note" class="tb-btn" data-tool="note" title="Agregar Nota Adhesiva / Anotación (N)">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M15.5 3H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3Z"/><path d="M15 3v6h6"/></svg>
+                <span>Nota</span>
+              </button>
+              <button id="tool-group" class="tb-btn" data-tool="group" title="Agregar Marco / Grupo (G)">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="4 3"/></svg>
+                <span>Grupo</span>
+              </button>
+              <button id="btn-add-screenshot" class="tb-btn" title="Añadir Captura de Pantalla al Lienzo (o Ctrl+V)">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                <span>Captura</span>
+              </button>
+              <input id="file-add-screenshot" type="file" accept="image/*" multiple hidden>
+              <button id="btn-add-file" class="tb-btn" title="Anexar cualquier archivo al Lienzo (.json, .html, .py, .txt, .pdf...)">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                <span>Archivo</span>
+              </button>
+              <input id="file-add-attachment" type="file" multiple hidden>
+            </div>
+
+            <div class="tb-sep"></div>
+
+            <div class="tool-group">
+              <div class="dropdown-wrap">
+                <button id="btn-layout-menu" class="tb-btn" title="Organizar grafo automáticamente">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="20" cy="12" r="2"/><circle cx="12" cy="20" r="2"/><circle cx="4" cy="12" r="2"/><line x1="12" y1="6" x2="12" y2="10"/><line x1="14" y1="12" x2="18" y2="12"/><line x1="12" y1="14" x2="12" y2="18"/><line x1="6" y1="12" x2="10" y2="12"/></svg>
+                  <span>Orden ▾</span>
+                </button>
+                <div id="layout-dropdown" class="dropdown-menu hidden">
+                  <button data-layout="force">Orgánico (Fuerzas)</button>
+                  <button data-layout="hierarchical-tb">Jerárquico (Arriba → Abajo)</button>
+                  <button data-layout="hierarchical-lr">Jerárquico (Izquierda → Derecha)</button>
+                  <button data-layout="circular">Circular / Radial</button>
+                  <button data-layout="grid">Cuadrícula Ordenada</button>
+                </div>
+              </div>
+
+              <button id="btn-toggle-grid" class="tb-btn icon-only active" title="Mostrar/Ocultar Cuadrícula">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
+              </button>
+              <button id="btn-toggle-snap" class="tb-btn icon-only" title="Ajustar a Cuadrícula (Snap)">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4"/><path d="M12 18v4"/><path d="M4.93 4.93l2.83 2.83"/><path d="M16.24 16.24l2.83 2.83"/><path d="M2 12h4"/><path d="M18 12h4"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+
+              <div class="dropdown-wrap">
+                <button id="btn-layers-menu" class="tb-btn" title="Capas visibles y reglas visuales">
+                  <span>Capas ▾</span>
+                </button>
+                <div id="layers-dropdown" class="dropdown-menu layers-menu hidden"></div>
+              </div>
+
+              <button id="btn-toggle-timeline" class="tb-btn" title="Cajón rápido de Cronología">
+                <span>Cronología</span>
+              </button>
+
+              <button id="btn-toggle-timelapse" class="tb-btn" title="Reproducción Temporal (Time-Lapse sobre el grafo)">
+                <span>▶ Time-Lapse</span>
+              </button>
+
+              <button id="btn-toggle-briefing" class="tb-btn" title="Modo Presentación / Briefing (oculta paneles de edición)">
+                <span>Briefing</span>
+              </button>
+
+              <div class="dropdown-wrap">
+                <button id="btn-osint-menu" class="tb-btn" title="Utilidades OSINT rápidas">
+                  <span>Kit OSINT ▾</span>
+                </button>
+                <div id="osint-dropdown" class="dropdown-menu hidden">
+                  <button data-osint="crypto-trace">Rastreador Cripto (Etherscan / BSC / BTC)</button>
+                  <button data-osint="crypto-config">Configuración Online, OPSEC y APIs</button>
+                  <hr>
+                  <button data-osint="ioc">Extractor de IoCs (texto / archivo)</button>
+                  <button data-osint="csv">Importar CSV / TSV de relaciones</button>
+                  <button data-osint="stix">Importar Bundle STIX 2.1</button>
+                  <button data-osint="calc">Calculadora OSINT (Snowflake, CIDR, Hash...)</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3-Column Graph Workspace -->
+          <main class="workspace">
+            <!-- Left Sidebar: Entity Palette -->
+            <aside id="left-sidebar" class="sidebar sidebar-left">
+              <div class="sidebar-header">
+                <h2>Paleta de Entidades</h2>
+                <button id="btn-collapse-left" class="sidebar-toggle" title="Contraer paleta">◀</button>
+              </div>
+              <div class="palette-search-wrap">
+                <input id="palette-search" type="text" placeholder="Filtrar iconos y entidades..." autocomplete="off" spellcheck="false">
+              </div>
+              <div class="palette-tip">
+                Arrastra al lienzo o haz clic para añadir al centro
+              </div>
+              <div id="entity-palette" class="palette-list"></div>
+            </aside>
+
+            <!-- Center: Infinite SVG Graph Canvas -->
+            <section id="canvas-stage" class="canvas-stage">
+              <svg id="graph-svg" class="graph-svg" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <pattern id="grid-pattern-small" width="24" height="24" patternUnits="userSpaceOnUse">
+                    <path d="M 24 0 L 0 0 0 24" fill="none" stroke="rgba(148,163,184,0.08)" stroke-width="1"/>
+                  </pattern>
+                  <pattern id="grid-pattern-large" width="120" height="120" patternUnits="userSpaceOnUse">
+                    <rect width="120" height="120" fill="url(#grid-pattern-small)"/>
+                    <path d="M 120 0 L 0 0 0 120" fill="none" stroke="rgba(148,163,184,0.18)" stroke-width="1.2"/>
+                    <rect x="0" y="0" width="3" height="3" fill="rgba(250,204,21,0.45)"/>
+                  </pattern>
+                  <linearGradient id="canvas-ambient-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#0d0f14"/>
+                    <stop offset="100%" stop-color="#0b0d12"/>
+                  </linearGradient>
+                  <filter id="node-shadow" x="-20%" y="-20%" width="155%" height="155%">
+                    <feDropShadow dx="4" dy="4" stdDeviation="0" flood-color="#000000" flood-opacity="1"/>
+                  </filter>
+                  <filter id="glow-select" x="-20%" y="-20%" width="155%" height="155%">
+                    <feDropShadow dx="5" dy="5" stdDeviation="0" flood-color="#22d3ee" flood-opacity="1"/>
+                  </filter>
+                  <g id="arrow-defs"></g>
+                </defs>
+
+                <!-- Background & Grid -->
+                <rect id="canvas-bg" width="100%" height="100%" fill="url(#canvas-ambient-bg)"/>
+                <g id="viewport-transform">
+                  <rect id="grid-rect" x="-20000" y="-20000" width="40000" height="40000" fill="url(#grid-pattern-large)" pointer-events="none"/>
+                  <!-- Layers ordered from back to front -->
+                  <g id="layer-groups"></g>
+                  <g id="layer-edges"></g>
+                  <g id="layer-edge-preview" pointer-events="none"></g>
+                  <g id="layer-nodes"></g>
+                  <g id="layer-notes"></g>
+                  <g id="layer-marquee" pointer-events="none"></g>
+                </g>
+              </svg>
+
+              <!-- Empty State Overlay -->
+              <div id="empty-hint" class="empty-hint hidden">
+                <div class="empty-hint-card">
+                  <h3>Lienzo de Investigación Vacío</h3>
+                  <p>Arrastra entidades desde la paleta izquierda, haz <strong>doble clic</strong> en el lienzo para crear un nodo rápido, o presiona <strong>Ctrl+V</strong> para pegar una captura de pantalla directamente.</p>
+                  <div class="empty-hint-actions">
+                    <button id="btn-empty-demo" class="tb-btn tb-btn-primary">Cargar Caso Demo OSINT</button>
+                    <button id="btn-empty-quick" class="tb-btn">Crear Primera Entidad</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Floating Tool Banner -->
+              <div id="mode-banner" class="mode-banner hidden">
+                <span id="mode-banner-text"></span>
+                <button id="btn-cancel-mode" class="mode-cancel-btn">Cancelar (Esc)</button>
+              </div>
+
+              <!-- Filter / Focus Mode Banner -->
+              <div id="focus-banner" class="focus-banner hidden">
+                <span id="focus-banner-text">Modo Enfoque activo</span>
+                <button id="btn-clear-focus" class="mode-cancel-btn">Mostrar Todo</button>
+              </div>
+
+              <!-- Floating Zoom Controls -->
+              <div class="canvas-controls">
+                <button id="btn-zoom-in" title="Acercar (+)">+</button>
+                <span id="zoom-readout" title="Clic para 100%">100%</span>
+                <button id="btn-zoom-out" title="Alejar (-)">−</button>
+                <button id="btn-fit-view" title="Ajustar todo en pantalla (F)">⊡</button>
+              </div>
+
+              <!-- Minimap -->
+              <div id="minimap-wrap" class="minimap-wrap" title="Minimapa — Arrastra para navegar">
+                <svg id="minimap-svg" viewBox="0 0 180 120"></svg>
+              </div>
+
+              <!-- Timeline Drawer -->
+              <div id="timeline-drawer" class="timeline-drawer hidden">
+                <div class="timeline-header">
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <strong>Línea de Tiempo / Cronología</strong>
+                    <span id="tl-count" class="lb-meta">0 eventos</span>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    <label class="field-label" style="margin:0">Desde:</label>
+                    <input id="tl-from" type="date" class="field-input tl-date-in">
+                    <label class="field-label" style="margin:0">Hasta:</label>
+                    <input id="tl-to" type="date" class="field-input tl-date-in">
+                    <button id="tl-apply" class="tb-btn btn-sm tb-btn-primary">Filtrar</button>
+                    <button id="tl-reset" class="tb-btn btn-sm">Ver Todo</button>
+                    <button id="tl-close" class="modal-close">&times;</button>
+                  </div>
+                </div>
+                <div id="timeline-track" class="timeline-track"></div>
+              </div>
+
+              <!-- Time-Lapse Playback Bar -->
+              <div id="timelapse-bar" class="timelapse-bar hidden">
+                <button id="tlp-play" type="button" class="tb-btn btn-sm tb-btn-primary">▶ Reproducir</button>
+                <input id="tlp-slider" type="range" min="0" max="0" value="0" style="flex:1;min-width:160px;">
+                <span id="tlp-date-badge" class="file-ext-pill">—</span>
+                <span id="tlp-event-label" class="tlp-event-label">Sin eventos</span>
+                <button id="tlp-close" type="button" class="modal-close">&times;</button>
+              </div>
+
+              <!-- Storyboard HUD (Briefing / Guided Scenes) -->
+              <div id="storyboard-hud" class="storyboard-hud hidden">
+                <div class="storyboard-hud-head">
+                  <strong id="sbh-title">Escena</strong>
+                  <div style="display:flex;align-items:center;gap:6px;">
+                    <span id="sbh-step" class="file-ext-pill">1 / 1</span>
+                    <button id="sbh-close" type="button" class="modal-close">&times;</button>
+                  </div>
+                </div>
+                <p id="sbh-desc" class="storyboard-hud-desc"></p>
+                <div class="storyboard-hud-actions">
+                  <button id="sbh-prev" type="button" class="tb-btn btn-sm">◀ Anterior</button>
+                  <button id="sbh-next" type="button" class="tb-btn btn-sm tb-btn-primary">Siguiente ▶</button>
+                </div>
+              </div>
+
+              <!-- Drop Overlay -->
+              <div id="drop-overlay" class="drop-overlay hidden">
+                <div class="drop-overlay-box">
+                  <svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                  <p>Suelta capturas de pantalla, archivos (<code>.json</code>, <code>.html</code>, <code>.py</code>, <code>.txt</code>...) o un proyecto <code>.grafos.json</code></p>
+                </div>
+              </div>
+            </section>
+
+            <!-- Right Sidebar: Inspector -->
+            <aside id="right-sidebar" class="sidebar sidebar-right">
+              <div class="sidebar-header">
+                <h2 id="inspector-title">Inspector</h2>
+                <button id="btn-collapse-right" class="sidebar-toggle" title="Contraer inspector">▶</button>
+              </div>
+              <div id="inspector-content" class="inspector-content"></div>
+            </aside>
+          </main>
+
+          <!-- Canvas Bottom Status Bar -->
+          <footer class="statusbar">
+            <div class="status-left">
+              <span id="stat-nodes">0 nodos</span>
+              <span class="dot">•</span>
+              <span id="stat-edges">0 conexiones</span>
+              <span class="dot">•</span>
+              <span id="stat-notes">0 notas</span>
+              <span class="dot">•</span>
+              <span id="stat-screenshots">0 capturas</span>
+              <span class="dot">•</span>
+              <span id="stat-files">0 archivos</span>
+            </div>
+            <div class="status-center" id="status-hint">
+              Doble clic: crear nodo · Ctrl+V: pegar captura · Espacio+Arrastrar o Rueda: navegar
+            </div>
+          </footer>
+        </section>
+
+        <!-- 3. Entities & Network Table -->
+        <section id="view-entities" class="dash-view hidden" data-view="entities"></section>
+
+        <!-- 3b. Competing Hypotheses (ACH) -->
+        <section id="view-ach" class="dash-view hidden" data-view="ach"></section>
+
+        <!-- 4. Full Chronology -->
+        <section id="view-timeline" class="dash-view hidden" data-view="timeline"></section>
+
+        <!-- 4b. Snapshot Graph Diff -->
+        <section id="view-diff" class="dash-view hidden" data-view="diff"></section>
+
+        <!-- 5. Cases, Snapshots & Templates -->
+        <section id="view-cases" class="dash-view hidden" data-view="cases"></section>
+
+        <!-- 6. Screenshots & EXIF Gallery -->
+        <section id="view-screenshots" class="dash-view hidden" data-view="screenshots"></section>
+
+        <!-- 7. Attached Files & SHA-256 -->
+        <section id="view-files" class="dash-view hidden" data-view="files"></section>
+
+        <!-- 7b. Graph Intelligence, UTC Fingerprinting & Playbooks -->
+        <section id="view-intel" class="dash-view hidden" data-view="intel"></section>
+
+        <!-- 8. Crypto Tracer -->
+        <section id="view-crypto" class="dash-view hidden" data-view="crypto"></section>
+
+        <!-- 9. Importers (IoCs & CSV) -->
+        <section id="view-importers" class="dash-view hidden" data-view="importers"></section>
+
+        <!-- 10. OSINT Math Calculator -->
+        <section id="view-calc" class="dash-view hidden" data-view="calc"></section>
+
+        <!-- 10b. Storyboards & Briefings -->
+        <section id="view-storyboards" class="dash-view hidden" data-view="storyboards"></section>
+
+        <!-- 11. Export & Reports -->
+        <section id="view-export" class="dash-view hidden" data-view="export"></section>
+
+        <!-- 12. Network, APIs & OPSEC Settings -->
+        <section id="view-settings" class="dash-view hidden" data-view="settings"></section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Command Palette Modal (Ctrl+K / Ctrl+J) -->
+  <div id="command-palette-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-md">
+      <div class="modal-header">
+        <h3>Navegación Rápida — Apartados y Entidades</h3>
+        <button class="modal-close" data-close-modal="command-palette-modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <input id="cmd-search-input" type="text" class="field-input" placeholder="Buscar apartado, nodo, IP, dominio, nota..." autocomplete="off">
+        <div id="cmd-results" class="cmd-results"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Context Menu -->
+  <div id="context-menu" class="context-menu hidden"></div>
+
+  <!-- Quick Create Popover -->
+  <div id="quick-create-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3>Crear Entidad Rápida</h3>
+        <button class="modal-close" data-close-modal="quick-create-modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <label class="field-label">Buscar tipo / icono</label>
+        <input id="qc-search" type="text" class="field-input" placeholder="Ej: Persona, IP, Dominio, Captura, Malware..." autocomplete="off">
+        <div id="qc-type-grid" class="qc-type-grid"></div>
+        <label class="field-label" style="margin-top:10px;">Etiqueta / Identificador</label>
+        <input id="qc-label" type="text" class="field-input" placeholder="Ej: 192.168.1.50, Juan Pérez, evil.com...">
+        <label class="field-label" style="margin-top:8px;">Subtítulo / Dato secundario (opcional)</label>
+        <input id="qc-subtitle" type="text" class="field-input" placeholder="Ej: Puerto 443, Alias, Rol...">
+      </div>
+      <div class="modal-footer">
+        <button class="tb-btn" data-close-modal="quick-create-modal">Cancelar</button>
+        <button id="qc-submit" class="tb-btn tb-btn-primary">Crear Entidad</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Icon Picker Modal -->
+  <div id="icon-picker-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3>Seleccionar Icono de Entidad</h3>
+        <button class="modal-close" data-close-modal="icon-picker-modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="icon-picker-top">
+          <input id="ip-search" type="text" class="field-input" placeholder="Buscar entre todos los iconos..." autocomplete="off">
+          <label class="tb-btn" style="cursor:pointer;">
+            Subir Icono Propio
+            <input id="ip-custom-upload" type="file" accept="image/*" hidden>
+          </label>
+        </div>
+        <div id="ip-grid" class="icon-picker-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Screenshot Lightbox Modal -->
+  <div id="lightbox-modal" class="modal-backdrop hidden">
+    <div class="lightbox-card">
+      <div class="lightbox-header">
+        <div>
+          <strong id="lb-title">Captura de Pantalla</strong>
+          <span id="lb-meta" class="lb-meta"></span>
+        </div>
+        <div class="lightbox-actions">
+          <button id="lb-download" class="tb-btn">Descargar PNG</button>
+          <button class="modal-close" data-close-modal="lightbox-modal">&times;</button>
+        </div>
+      </div>
+      <div class="lightbox-img-wrap">
+        <img id="lb-image" src="" alt="Captura de evidencia">
+      </div>
+      <div class="lightbox-footer">
+        <input id="lb-caption" type="text" class="field-input" placeholder="Descripción o pie de captura...">
+        <button id="lb-save-caption" class="tb-btn tb-btn-primary">Guardar Pie</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- File Viewer Modal -->
+  <div id="file-viewer-modal" class="modal-backdrop hidden">
+    <div class="lightbox-card file-viewer-card">
+      <div class="lightbox-header">
+        <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+          <span id="fv-ext-badge" class="file-ext-pill">FILE</span>
+          <strong id="fv-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Archivo</strong>
+          <span id="fv-meta" class="lb-meta"></span>
+        </div>
+        <div class="lightbox-actions">
+          <button id="fv-format-json" class="tb-btn hidden">Formatear JSON</button>
+          <button id="fv-copy" class="tb-btn hidden">Copiar Contenido</button>
+          <button id="fv-download" class="tb-btn tb-btn-primary">Descargar</button>
+          <button class="modal-close" data-close-modal="file-viewer-modal">&times;</button>
+        </div>
+      </div>
+      <div id="fv-body" class="file-viewer-body"></div>
+      <div class="lightbox-footer">
+        <input id="fv-notes" type="text" class="field-input" placeholder="Descripción o anotación sobre este archivo...">
+        <button id="fv-save-notes" class="tb-btn tb-btn-primary">Guardar Nota</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cases / Templates / Snapshots Modal -->
+  <div id="cases-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3>Gestor de Casos, Versiones y Plantillas</h3>
+        <button class="modal-close" data-close-modal="cases-modal">&times;</button>
+      </div>
+      <div class="modal-body" id="cases-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- IoC Extractor Modal -->
+  <div id="ioc-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3>Extractor Offline de IoCs y Entidades</h3>
+        <button class="modal-close" data-close-modal="ioc-modal">&times;</button>
+      </div>
+      <div class="modal-body" id="ioc-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- CSV Importer Modal -->
+  <div id="csv-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3>Importador CSV / TSV de Relaciones</h3>
+        <button class="modal-close" data-close-modal="csv-modal">&times;</button>
+      </div>
+      <div class="modal-body" id="csv-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- OSINT Math Kit Modal -->
+  <div id="osint-calc-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3>Utilidades OSINT Matemáticas (100% Local)</h3>
+        <button class="modal-close" data-close-modal="osint-calc-modal">&times;</button>
+      </div>
+      <div class="modal-body" id="osint-calc-body"></div>
+    </div>
+  </div>
+
+  <!-- Quick Child Modal (Tab on selected node) -->
+  <div id="quick-child-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3 id="qchild-title">Añadir Entidad Conectada</h3>
+        <button class="modal-close" data-close-modal="quick-child-modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <label class="field-label">Tipo de entidad hija</label>
+        <div id="qchild-type-grid" class="qc-type-grid"></div>
+        <label class="field-label" style="margin-top:8px;">Etiqueta del nuevo nodo</label>
+        <input id="qchild-label" type="text" class="field-input" placeholder="Ej: +34 600..., correo@..., @usuario...">
+        <label class="field-label" style="margin-top:8px;">Etiqueta de la conexión</label>
+        <input id="qchild-edge" type="text" class="field-input" value="Relacionado con">
+      </div>
+      <div class="modal-footer">
+        <button class="tb-btn" data-close-modal="quick-child-modal">Cancelar</button>
+        <button id="qchild-submit" class="tb-btn tb-btn-primary">Crear y Conectar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Online Settings & APIs Modal -->
+  <div id="crypto-config-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3>Modo Online, OPSEC y APIs OSINT / Cripto</h3>
+        <button class="modal-close" data-close-modal="crypto-config-modal">&times;</button>
+      </div>
+      <div class="modal-body" id="crypto-config-body"></div>
+    </div>
+  </div>
+
+  <!-- Online OSINT Enrichment Preview Modal -->
+  <div id="osint-enrich-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-xl">
+      <div class="modal-header">
+        <h3 id="osint-enrich-title">Enriquecimiento OSINT Online</h3>
+        <button class="modal-close" data-close-modal="osint-enrich-modal">&times;</button>
+      </div>
+      <div class="modal-body" id="osint-enrich-body"></div>
+    </div>
+  </div>
+
+  <!-- Crypto Wallet & TX Tracer Modal -->
+  <div id="crypto-tracer-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-xl">
+      <div class="modal-header">
+        <h3 id="crypto-tracer-title">Investigador y Trazador de Billeteras Cripto</h3>
+        <button class="modal-close" data-close-modal="crypto-tracer-modal">&times;</button>
+      </div>
+      <div class="modal-body" id="crypto-tracer-body"></div>
+    </div>
+  </div>
+
+  <!-- Help / Shortcuts Modal -->
+  <div id="help-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3>Guía Rápida, Atajos y Estándares — Grafos OSINT</h3>
+        <button class="modal-close" data-close-modal="help-modal">&times;</button>
+      </div>
+      <div class="modal-body help-body">
+        <div class="tabs-bar" role="tablist" aria-label="Secciones de la guía">
+          <button type="button" class="tab-btn active" data-help-tab="shortcuts">Atajos y Lienzo</button>
+          <button type="button" class="tab-btn" data-help-tab="standards">TLP y Escala OTAN</button>
+          <button type="button" class="tab-btn" data-help-tab="cti">OPSEC, ACH y CTI</button>
+        </div>
+
+        <!-- Tab 1: Shortcuts & Usage -->
+        <div id="help-panel-shortcuts" class="help-tab-panel">
+          <div class="help-section">
+            <h4>Local por defecto · Modo Online opcional</h4>
+            <p>Por defecto la app inicia en modo <strong>OFFLINE</strong> estricto sin realizar peticiones externas. Cuando necesites enriquecimiento pasivo o rastrear billeteras con Etherscan, BscScan o Mempool.space, activa el <strong>Modo Online</strong> desde la insignia superior o en <strong>Red, APIs y Censura</strong>. Con <code>python3 launch.py</code> (o <code>--proxy</code> para Tor/VPN) dispones además de un proxy local anti-SSRF en <code>/api/proxy</code>.</p>
+          </div>
+          <div class="help-grid">
+            <div>
+              <h4>Navegación y Lienzo</h4>
+              <ul>
+                <li><kbd>Ctrl + K</kbd> o <kbd>Ctrl + J</kbd> Paleta rápida (Apartados y Nodos)</li>
+                <li><kbd>Alt + 0</kbd> .. <kbd>Alt + 8</kbd> Cambiar entre apartados</li>
+                <li><kbd>?</kbd> Abrir esta Guía · <kbd>Esc</kbd> Cerrar y volver a Mover</li>
+                <li><kbd>Rueda ratón</kbd> Zoom hacia el cursor (<kbd>+</kbd> / <kbd>-</kbd>)</li>
+                <li><kbd>Espacio + Arrastrar</kbd> o <kbd>Clic medio</kbd> Mover lienzo</li>
+                <li><kbd>Doble clic</kbd> en lienzo: Crear entidad rápida</li>
+                <li><kbd>Tab</kbd> (1 nodo seleccionado) Añadir entidad hija conectada</li>
+                <li><kbd>Arrastrar punto azul</kbd> de un nodo: Conectar a otro</li>
+                <li><kbd>Clic derecho</kbd> Menú contextual completo</li>
+              </ul>
+            </div>
+            <div>
+              <h4>Atajos de Edición</h4>
+              <ul>
+                <li><kbd>V</kbd> Herramienta Seleccionar / Mover</li>
+                <li><kbd>L</kbd> Herramienta Conectar entidades</li>
+                <li><kbd>N</kbd> Crear Nota Adhesiva</li>
+                <li><kbd>G</kbd> Crear Marco de Grupo</li>
+                <li><kbd>F</kbd> Ajustar todo el grafo en pantalla</li>
+                <li><kbd>Ctrl + V</kbd> Pegar captura (calcula SHA-256 y EXIF GPS)</li>
+                <li><kbd>Ctrl + Z</kbd> / <kbd>Ctrl + Y</kbd> Deshacer / Rehacer</li>
+                <li><kbd>Ctrl + D</kbd> Duplicar selección · <kbd>Ctrl + A</kbd> Seleccionar todo</li>
+                <li><kbd>Supr</kbd> / <kbd>Backspace</kbd> Eliminar selección</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: TLP & NATO Admiralty Scale -->
+        <div id="help-panel-standards" class="help-tab-panel hidden">
+          <div class="help-section">
+            <h4>Clasificación TLP (Traffic Light Protocol)</h4>
+            <p>Estándar internacional (FIRST) para controlar con quién se puede compartir cada dato o entidad según su sensibilidad operativa. En Grafos determina qué elementos protege el <strong>Modo Censura</strong> y la <strong>Pseudonimización</strong>.</p>
+          </div>
+          <div class="help-tlp-grid">
+            <div class="help-card tlp-border-red">
+              <div class="help-card-head"><span class="tlp-pill tlp-red">TLP:RED</span><strong>Solo participantes directos</strong></div>
+              <p>Uso estrictamente personal o restringido a la mesa de análisis inmediata. Nunca debe divulgarse fuera de ese círculo.</p>
+              <div class="help-note">En Grafos: oculto al activar <strong>Censura</strong>, pseudonimizado en Zero-Leak, pide confirmación OPSEC antes de consultar APIs externas y eleva riesgo ≥ 85 % si incluye EXIF GPS.</div>
+            </div>
+            <div class="help-card tlp-border-amber">
+              <div class="help-card-head"><span class="tlp-pill tlp-amber">TLP:AMBER</span><strong>Compartición limitada</strong></div>
+              <p>Solo dentro de tu organización y receptores con necesidad de saber para tomar acciones de defensa o investigación.</p>
+              <div class="help-note">En Grafos: se reemplaza automáticamente por alias consistentes (<code>SUJETO_01</code>, <code>WALLET_01</code>…) al exportar en modo <strong>Pseudonimización Zero-Leak</strong>.</div>
+            </div>
+            <div class="help-card tlp-border-green">
+              <div class="help-card-head"><span class="tlp-pill tlp-green">TLP:GREEN</span><strong>Comunidad y pares</strong></div>
+              <p>Puede compartirse con analistas y organizaciones colaboradoras del sector, pero no debe publicarse en canales públicos abiertos.</p>
+              <div class="help-note">En Grafos: visible en informes estándar; ideal para indicadores de amenaza compartibles entre equipos.</div>
+            </div>
+            <div class="help-card tlp-border-clear">
+              <div class="help-card-head"><span class="tlp-pill tlp-clear">TLP:CLEAR</span><strong>Divulgación pública</strong></div>
+              <p>Información sin restricción de difusión (antes llamada <em>TLP:WHITE</em>), siempre respetando atribución de fuentes y normativa aplicable.</p>
+              <div class="help-note">En Grafos: valor por defecto al crear nodos o importar IoCs/STIX sin marca TLP específica. Marca <strong>Dato sensible</strong> en el inspector para proteger un nodo puntual aunque sea <code>CLEAR</code>.</div>
+            </div>
+          </div>
+
+          <div class="help-section" style="margin-top:14px;">
+            <h4>Escala OTAN / Almirantazgo (<code>A1</code> – <code>F6</code>)</h4>
+            <p>Método estándar de inteligencia militar y policial para separar la <strong>calidad de la fuente</strong> (letra) de la <strong>veracidad del dato concreto</strong> (número). Así evitas confundir una fuente fiable con un rumor o un dato confirmado que proviene de una fuente no verificada.</p>
+          </div>
+          <div class="help-nato-grid">
+            <div class="help-card">
+              <h5>Letra (A–F): Fiabilidad de la Fuente</h5>
+              <ul class="help-code-list">
+                <li><code>A</code> <strong>Completamente fiable</strong> (peso 1.00) — Sin dudas sobre autenticidad ni competencia.</li>
+                <li><code>B</code> <strong>Habitualmente fiable</strong> (peso 0.85) — Historial sólido con dudas mínimas.</li>
+                <li><code>C</code> <strong>Bastante fiable</strong> (peso 0.70) — Aceptable en la mayoría de casos.</li>
+                <li><code>D</code> <strong>No siempre fiable</strong> (peso 0.50) — Dudas razonables sobre la fuente.</li>
+                <li><code>E</code> <strong>Poco fiable</strong> (peso 0.35) — Antecedentes de información inexacta.</li>
+                <li><code>F</code> <strong>No evaluable</strong> (peso 0.25) — Sin base previa para juzgar la fuente.</li>
+              </ul>
+            </div>
+            <div class="help-card">
+              <h5>Número (1–6): Credibilidad del Dato</h5>
+              <ul class="help-code-list">
+                <li><code>1</code> <strong>Confirmado</strong> (peso 1.00) — Corroborado por otras fuentes independientes.</li>
+                <li><code>2</code> <strong>Probablemente cierto</strong> (peso 0.85) — Lógico y coherente con evidencia conocida.</li>
+                <li><code>3</code> <strong>Posiblemente cierto</strong> (peso 0.70) — Plausible pero aún sin corroboración total.</li>
+                <li><code>4</code> <strong>Dudoso</strong> (peso 0.50) — Posible, pero no encaja bien o hay contradicciones.</li>
+                <li><code>5</code> <strong>Improbable</strong> (peso 0.35) — Contradice la lógica o evidencia consolidada.</li>
+                <li><code>6</code> <strong>No evaluable</strong> (peso 0.25) — No hay criterio suficiente para validarlo.</li>
+              </ul>
+            </div>
+          </div>
+          <p class="help-note" style="margin-top:8px;"><strong>Uso práctico en Grafos:</strong> puedes asignar <code>A1</code>–<code>F6</code> tanto a <strong>nodos</strong> como a <strong>conexiones</strong>. En la <strong>Matriz ACH</strong>, el peso de cada evidencia es el promedio <code>(letra + número) / 2</code> (si no está evaluada usa <code>0.65</code>), priorizando hipótesis según evidencia de mayor rigor.</p>
+        </div>
+
+        <!-- Tab 3: Methodologies, OPSEC & CTI -->
+        <div id="help-panel-cti" class="help-tab-panel hidden">
+          <div class="help-tlp-grid">
+            <div class="help-card">
+              <div class="help-card-head"><strong>Matriz ACH (Hipótesis en Competencia)</strong></div>
+              <p>Metodología estructurada (Richards Heuer) pensada para evitar el sesgo de confirmación. Vinculas nodos como evidencias y marcas si cada una <strong>Confirma (+)</strong>, <strong>Refuta (−)</strong> o es <strong>Neutra (○)</strong> frente a cada hipótesis.</p>
+              <div class="help-note">Gana la hipótesis con <strong>menor peso ponderado de refutaciones</strong> (ponderado por Escala OTAN); a igual refutación desempata por mayor confirmación.</div>
+            </div>
+            <div class="help-card">
+              <div class="help-card-head"><strong>Defang y Refang de IoCs</strong></div>
+              <p><strong>Defang</strong> desactiva indicadores peligrosos antes de compartir informes (ej. <code>https://c2.com</code> → <code>hxxps://c2[.]com</code>, <code>user[@]dom[.]com</code>) para evitar clics accidentales o resoluciones automáticas.</p>
+              <div class="help-note"><strong>Refang</strong> hace lo inverso al pegar reportes en el <strong>Extractor de IoCs</strong>; además puedes activar Defang automático en exportaciones HTML y Markdown.</div>
+            </div>
+            <div class="help-card">
+              <div class="help-card-head"><strong>OPSEC, Modo Pasivo y Cifrado</strong></div>
+              <p><strong>Modo Pasivo:</strong> consulta únicamente fuentes de terceros (RDAP, crt.sh, DoH, Wayback, Blockchain) sin tocar servidores del objetivo. <strong>Zero-Leak:</strong> sustituye entidades <code>RED/AMBER</code> por alias y genera aparte <code>mapa-claves.json</code>.</p>
+              <div class="help-note"><strong>Respaldo Cifrado (<code>.grafos.enc.json</code>):</strong> cifra el caso completo localmente con Web Crypto (<strong>PBKDF2-SHA256</strong> + <strong>AES-256-GCM</strong>).</div>
+            </div>
+            <div class="help-card">
+              <div class="help-card-head"><strong>STIX 2.1, GraphML, Riesgo e Inteligencia</strong></div>
+              <p><strong>STIX 2.1 (<code>.stix.json</code>):</strong> estándar OASIS CTI interoperable con MISP u OpenCTI para importar y exportar entidades y relaciones. <strong>GraphML / CSV:</strong> intercambio estándar hacia Gephi, yEd o Maltego.</p>
+              <div class="help-note"><strong>Inteligencia de red:</strong> calcula centralidad <em>Betweenness</em> (nodos puente), comunidades, ciclos y perfilado horario UTC; entidades con <strong>Riesgo ≥ 80 %</strong> se destacan como prioridad crítica.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts (classic order so it works both over file:// and http://) -->
+  <script defer src="js/icons.js"></script>
+  <script defer src="js/net.js"></script>
+  <script defer src="js/social.js"></script>
+  <script defer src="js/crypto.js"></script>
+  <script defer src="js/osint_tools.js"></script>
+  <script defer src="js/osint_online.js"></script>
+  <script defer src="js/cases.js"></script>
+  <script defer src="js/intelligence.js"></script>
+  <script defer src="js/state.js"></script>
+  <script defer src="js/layouts.js"></script>
+  <script defer src="js/export.js"></script>
+  <script defer src="js/canvas.js"></script>
+  <script defer src="js/modals.js"></script>
+  <script defer src="js/ui.js"></script>
+  <script defer src="js/dashboard.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>
